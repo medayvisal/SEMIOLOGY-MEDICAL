@@ -1,0 +1,406 @@
+cat > /mnt/user-data/outputs/semiology_quiz_random.jsx << 'ENDOFFILE'
+import { useState, useCallback } from "react";
+
+// SOURCE: options in original PDF order, answer = index of correct option (0-based)
+const SOURCE = [
+  { id: 1, q: "What is a function of lymphatic systems?", options: ["Transport blood and fluid", "Fighting against infection and inflammation", "Keep fluid balance and immune system", "Transport fluid to heart and blood vessels"], answer: 2 },
+  { id: 2, q: "What is hyperthermia?", options: ["Is a temperature over 38.5°C by rectum", "Is a temperature over 37.7°C by rectum", "Is a temperature over 37.9°C by rectum", "All above"], answer: 1 },
+  { id: 3, q: "What is pathognomonic?", options: ["It is a specific disease", "It is a procedure to examine patients", "It is a typical sign of disease", "It is a diagnosis of disease"], answer: 2 },
+  { id: 4, q: "What is Kernig's sign?", options: ["Used to diagnose bone fracture", "Used to diagnose joint pain", "Used to diagnose meningitis", "Used to diagnose hip dislocation"], answer: 2 },
+  { id: 5, q: "A 12-year-old boy: swelling at legs, pale, fatigue, palpitation. Lab: protein in urine, low albumin. Diagnosis?", options: ["Diabetes mellitus type 1", "Diabetes mellitus type 2", "Bladder stone", "Nephrotic syndrome"], answer: 3 },
+  { id: 6, q: "BMI = 31, is:", options: ["Normal weight", "Low weight", "Over weight", "Obesity"], answer: 3 },
+  { id: 7, q: "How to calculate BMI?", options: ["Weight (kg) ÷ height (m²)", "Height (cm²) ÷ weight (g)", "Height (m²) ÷ weight (kg)", "Weight (kg) ÷ height (cm²)"], answer: 0 },
+  { id: 8, q: "How many layers of pleura are there?", options: ["1", "2", "3", "4"], answer: 1 },
+  { id: 9, q: "Patient given Paracetamol 500mg q6h for 38°C fever. Next day temp >40°C. What type of fever?", options: ["Continue fever", "Intermittent fever", "Relapsing fever", "Remittent fever"], answer: 3 },
+  { id: 10, q: "Correct technique for BP with sphygmomanometer:", options: ["Rest 5 min, sit or lay down", "Rest 15 min, sit", "Rest 30 min, lay down", "No rest, sit or lay down"], answer: 1 },
+  { id: 11, q: "What is normal blood pressure?", options: ["Diastole <130 mmHg, systole <85 mmHg", "Diastole <150 mmHg, systole <90 mmHg", "Diastole <85 mmHg, systole <130 mmHg", "Diastole >130 mmHg, systole >85 mmHg"], answer: 2 },
+  { id: 12, q: "What is Murphy's sign?", options: ["Sign of acute hepatitis", "Symptom of cholecystitis", "Procedure to find gallstone", "Procedure to find cholecystitis"], answer: 3 },
+  { id: 13, q: "Most common location for checking heart rate (pulse)?", options: ["Brachial", "Carotid", "Radial", "Dorsal pedal"], answer: 2 },
+  { id: 14, q: "A febrile woman with palpitation. Her heart rate should be:", options: ["66 bpm", "85 bpm", "122 bpm", "75 bpm"], answer: 2 },
+  { id: 15, q: "Man: fever 5 days, productive cough, yellow sputum, BP 135/85, pulse 112, temp 38.5°C, RR 28, left chest pain, crackle left upper lobe, WBC 18×10³, Neutrophil 85%. Diagnosis?", options: ["Normal influenza", "Left bacterial pneumonia", "Left viral pneumonia", "Left pneumothorax"], answer: 1 },
+  { id: 16, q: "A healthy man sleeping well. His heart rate should be:", options: ["100 bpm", "45 bpm", "58 bpm", "122 bpm"], answer: 2 },
+  { id: 17, q: "Boy with productive cough, fever, dyspnea. His respiratory rate should be:", options: ["16/min", "20/min", "12/min", "32/min"], answer: 3 },
+  { id: 18, q: "What is normal respiratory rate?", options: ["12–18/min", "18–24/min", "14–20/min", "16–22/min"], answer: 2 },
+  { id: 19, q: "Fracture patient given PO paracetamol + tramadol, still very painful — IV painkiller given. Pain scale?", options: ["Pain scale 4", "Pain scale 3", "Pain scale 8", "Pain scale 6"], answer: 2 },
+  { id: 20, q: "Which one is true about body fluids?", options: ["Extracellular fluid is water in cells", "Extracellular fluid is water in and around cells", "Blood plasma is intracellular fluid", "Blood plasma is extracellular fluid"], answer: 3 },
+  { id: 21, q: "Most body fluid is in:", options: ["Intracellular", "Extracellular", "Interstitial space", "Blood plasma"], answer: 0 },
+  { id: 22, q: "Which one is FALSE about ions?", options: ["Na⁺ is an intracellular ion", "Na⁺ is an extracellular ion", "K⁺ is an intracellular ion", "Cl⁻ is an extracellular ion"], answer: 0 },
+  { id: 23, q: "Which solution is NOT isotonic?", options: ["Normal saline 0.9%", "Dextrose 50%", "Dextrose 5%", "Lactated Ringer"], answer: 1 },
+  { id: 24, q: "Definition of semiology?", options: ["Study of sign and symptom", "Study of how to make diagnosis", "History-taking and physical examination to find signs and symptoms", "Study of organ function"], answer: 2 },
+  { id: 25, q: "13 kg girl, diarrhea/vomiting, 7% dehydration, needs IVF. How much per day?", options: ["1100 ml/day", "1200 ml/day", "1150 ml/day", "1050 ml/day"], answer: 0 },
+  { id: 26, q: "Man: sunken eyes, very thirsty, oliguria 300 ml, watery diarrhea 5–7 times. Dehydration level?", options: ["<5%", "5–8%", "10%", ">12%"], answer: 2 },
+  { id: 27, q: "How many types of edema?", options: ["2", "3", "4", "5"], answer: 0 },
+  { id: 28, q: "What is hemoglobin?", options: ["Protein in RBC that carries oxygen", "Carries oxygen throughout body", "Substance to control blood clot", "Percentage of blood made of RBC"], answer: 0 },
+  { id: 29, q: "Physiological jaundice in neonate usually occurs:", options: ["At birth", "One hour after birth", "One month after birth", "2–4 days after birth"], answer: 3 },
+  { id: 30, q: "What is orthopnea?", options: ["Dyspnea when sitting", "Dyspnea when walking", "Dyspnea when speaking", "Dyspnea when laying down"], answer: 3 },
+  { id: 31, q: "Young woman: weight loss, eats a lot, missed menses 3 months, palpitation, heat intolerance, irritable. First tests?", options: ["Glycemia and HbA1C", "Glycemia only", "HbA1C only", "T4, T3 and TSH"], answer: 3 },
+  { id: 32, q: "How many grades of pitting edema?", options: ["2", "3", "4", "5"], answer: 2 },
+  { id: 33, q: "Old lady: tiredness, leg weakness, diarrhea, weight loss, low blood sugar, dizziness — on joint pain drugs for years, stopped recently. Diagnosis?", options: ["Diabetes mellitus", "Hypothyroidism", "Addison's disease", "Cushing's syndrome"], answer: 2 },
+  { id: 34, q: "What is Hematocrit?", options: ["Protein in RBC that carries oxygen", "Carries oxygen throughout body", "Substance to control blood clot", "Percentage of blood made of RBC"], answer: 3 },
+  { id: 35, q: "How many common types of diabetes mellitus?", options: ["1 type", "2 types", "3 types", "4 types"], answer: 2 },
+  { id: 36, q: "BP cuff placement — correct statement?", options: ["Not bigger than 50% of upper arm, 0.5 cm above antecubital crease", "Not bigger than 40% of upper arm, 1.5 cm above antecubital crease", "Not bigger than 40% of upper arm, 2.5 cm above antecubital crease", "Not bigger than 50% of upper arm, 2.5 cm above antecubital crease"], answer: 1 },
+  { id: 37, q: "Which is a diagnosis of type 2 diabetes mellitus?", options: ["FBS=110 mg/dl, HbA1C=6%", "FBS=120 mg/dl, HbA1C=6.3%", "FBS=130 mg/dl, HbA1C=6.7%", "RBS=150 mg/dl, HbA1C=6%"], answer: 2 },
+  { id: 38, q: "Man: bradycardia, dry skin, anterior neck mass. Best confirmatory tests?", options: ["Chest X-ray", "CBC", "T4, T3 and TSH", "Abdomen ultrasound"], answer: 2 },
+  { id: 39, q: "Differentiating IJV pressure from carotid artery?", options: ["IJP higher than carotid", "IJP lower than carotid", "IJP has double waveform, carotid has single", "IJP has single waveform, carotid has double"], answer: 2 },
+  { id: 40, q: "Cardinal signs of diabetes mellitus?", options: ["Weight loss, high sugar, obesity", "Polyuria, Polydipsia, Polyphagia", "Fatigue, weight loss, polyuria, thirst", "Polydipsia, polyphagia, obesity"], answer: 1 },
+  { id: 41, q: "Is the appendix an unnecessary part of the intestine?", options: ["Yes, it can cause appendicitis", "Yes, it is very small", "No, it is a lymphatic organ", "No, it is part of the ileum"], answer: 2 },
+  { id: 42, q: "A doctor finds jaundice in a patient. So:", options: ["Jaundice is a sign", "Jaundice is a disease", "Jaundice is an examination technique", "All correct"], answer: 0 },
+  { id: 43, q: "What is the thymus?", options: ["Located in abdomen", "Located in thorax, behind heart", "Located in thorax, in front of heart", "Located in epigastric, disappears in adults"], answer: 2 },
+  { id: 44, q: "Syndrome is:", options: ["Type of symptom", "Group of signs and symptoms to find a disease", "Name of a disease", "Synonym of symptom"], answer: 1 },
+  { id: 45, q: "How many stages of cancer?", options: ["4", "5", "6", "7"], answer: 0 },
+  { id: 46, q: "Acanthosis Nigricans is a sign of:", options: ["Skin psoriasis", "Hair psoriasis", "Insulin resistance", "Sun burn"], answer: 2 },
+  { id: 47, q: "Risk factor of benign prostatic hypertrophy?", options: ["Female >55 years", "Male >55 years", "Female <55 years", "Male <55 years"], answer: 1 },
+  { id: 48, q: "How many layers of skin?", options: ["2 layers", "3 layers", "1 layer", "4 layers"], answer: 1 },
+  { id: 49, q: "Which skin layer has blood vessels?", options: ["Epidermis", "Dermis and subcutaneous tissue", "Epidermis and dermis", "Muscle layer"], answer: 1 },
+  { id: 50, q: "Boy: hot water burn, big fluid collection under skin. What is this lesion?", options: ["Cyst", "Nodule", "Bulla", "Vesicle"], answer: 2 },
+  { id: 51, q: "What is pneumothorax?", options: ["Pus in pleural space", "Blood in pleural space", "Air in pleural space", "Nothing in pleural space"], answer: 2 },
+  { id: 52, q: "Cause of paronychia?", options: ["Virus", "Fungus", "Idiopathic", "Bacteria"], answer: 3 },
+  { id: 53, q: "Correct hair cycle order?", options: ["Anagen → Telogen → Catagen", "Catagen → Anagen → Telogen", "Telogen → Anagen → Catagen", "Anagen → Catagen → Telogen"], answer: 3 },
+  { id: 54, q: "What is alopecia totalis?", options: ["No hair on body and scalp", "Patchy baldness", "No hair on scalp only", "General hair loss"], answer: 2 },
+  { id: 55, q: "What is a serology test?", options: ["Neutrophil count", "Blood culture", "Hepatitis B antigen/antibody test", "Transaminase"], answer: 2 },
+  { id: 56, q: "Normal value of Neutrophil?", options: ["4.5–12 ×10³/mm³", "4.3–5.9 ×10⁶/mm³", "55–70%", "13.5–17.5 g/dl"], answer: 2 },
+  { id: 57, q: "Bilirubin tests are for finding:", options: ["Kidney function", "Bone function", "Biliary obstruction", "Joint pain"], answer: 2 },
+  { id: 58, q: "Best vein for venipuncture?", options: ["Brachial artery", "Cubital vein", "Cephalic vein", "Basilic vein"], answer: 1 },
+  { id: 59, q: "Risk factor of breast cancer?", options: ["Female >50 years", "Female <50 years", "Male <50 years", "Male >50 years"], answer: 0 },
+  { id: 60, q: "Most common site for arterial blood gas?", options: ["Femoral artery", "Radial vein", "Brachial artery", "Radial artery"], answer: 3 },
+  { id: 61, q: "Most common site for lumbar puncture?", options: ["T4–5", "L4–5", "C4–5", "L3–4"], answer: 1 },
+  { id: 62, q: "How many layers of pleura? (Q62)", options: ["1", "2", "3", "4"], answer: 1 },
+  { id: 63, q: "What is the internal/visceral pleural layer?", options: ["Visceral", "Parietal", "Inner layer", "Alveolar"], answer: 0 },
+  { id: 64, q: "Ulceration mass invading dermis + local lymph nodes, no distant spread. TNM classification?", options: ["T1N0M0", "T1N1M1", "T2N1M0", "T2N1M1"], answer: 2 },
+  { id: 65, q: "How many lobes in the right lung?", options: ["2", "3", "4", "5"], answer: 1 },
+  { id: 66, q: "Which statement about tonicity is TRUE?", options: ["Hypertonic: higher solute concentration outside than inside", "Hypotonic: higher solute concentration outside than inside", "Isotonic: higher solute concentration outside than inside", "Isotonic: lower solute concentration outside than inside"], answer: 0 },
+  { id: 67, q: "What is pleural effusion?", options: ["Pus in pleural space", "Fluid in pleural space", "Air in pleural space", "Nothing in pleural space"], answer: 1 },
+  { id: 68, q: "How to differentiate petechiae from purpura?", options: ["Skin color", "Depth of lesion", "Size of lesion", "Location of lesion"], answer: 2 },
+  { id: 69, q: "To remove air from pleural space, chest tube placement?", options: ["Midscapular line, 5–6th intercostal space", "Midaxillary line, 5–6th intercostal space", "Midscapular line, 2–3rd intercostal space", "Midaxillary line, 2–3rd intercostal space"], answer: 3 },
+  { id: 70, q: "How many jugular veins are there?", options: ["1", "2", "3", "4"], answer: 3 },
+  { id: 71, q: "Where do you auscultate the mitral valve?", options: ["Right 2nd–3rd intercostal space", "Left 2nd–3rd intercostal space", "Left 4th–5th intercostal space", "Left nipple level"], answer: 3 },
+  { id: 72, q: "Where do you auscultate the aortic valve?", options: ["Right 2nd–3rd intercostal space", "Left 2nd–3rd intercostal space", "Left 4th–5th intercostal space", "Left nipple level"], answer: 0 },
+  { id: 73, q: "Man reports headache and muscle ache. These are:", options: ["Headache = sign, muscle ache = symptom", "Headache = disease, muscle ache = symptom", "Both are signs", "Both are symptoms"], answer: 3 },
+  { id: 74, q: "How many techniques to palpate the abdomen?", options: ["1", "2", "3", "4"], answer: 1 },
+  { id: 75, q: "What is semiology?", options: ["Study of biology", "Study of disease", "Study of symptoms and signs of disease", "Study of organ function"], answer: 2 },
+  { id: 76, q: "Methods of identifying patient signs?", options: ["Interviewing the patient", "Lab investigations", "Physical examination", "All are correct"], answer: 3 },
+  { id: 77, q: "Which is an example of a sign?", options: ["Tiredness and pain", "Temperature and dysphagia", "Blood test result and redness", "Hepatomegaly and abdominal noise"], answer: 3 },
+  { id: 78, q: "Field impression of a patient is based on:", options: ["Current medication", "Chief complaint and patient history", "Secondary assessment results", "Patient's own perception"], answer: 1 },
+  { id: 79, q: "2 most important initial information to obtain?", options: ["Patient name and chief complaint", "Chief complaint and address", "Patient name and family physician", "Chief complaint and sex"], answer: 0 },
+  { id: 80, q: "Signs of cardiovascular disease — EXCEPT:", options: ["Apnea", "Dyspnea and PND", "Hemoptysis and hematemesis", "Edema and orthopnea"], answer: 0 },
+  { id: 81, q: "Signs of LEFT heart failure — EXCEPT:", options: ["Hepatomegaly and edema", "Pulmonary edema and pleural effusion", "Extension of jugular vein pressure", "A and C"], answer: 3 },
+  { id: 82, q: "Signs of genitourinary complication — EXCEPT:", options: ["Nocturia", "Hematuria", "Dysuria", "Dysphagia"], answer: 3 },
+  { id: 83, q: "Methods of physical examination — EXCEPT:", options: ["Inspection", "Palpitation", "Percussion", "Auscultation"], answer: 1 },
+  { id: 84, q: "Vital signs — EXCEPT:", options: ["Fever", "Blood temperature", "Blood pressure", "Heart rate"], answer: 1 },
+  { id: 85, q: "Signs of RIGHT heart failure — EXCEPT:", options: ["Edema and pleural effusion", "Jugular vein pressure extension", "Pulmonary edema", "A and C"], answer: 2 },
+  { id: 86, q: "Signs of respiratory disease — EXCEPT:", options: ["Hematemesis", "Hemoptysis", "Apnea", "Dyspnea"], answer: 0 },
+  { id: 87, q: "Solution with higher solute concentration OUTSIDE the cell than inside?", options: ["Hypertonic", "Hypotonic", "Isotonic", "All of above"], answer: 0 },
+  { id: 88, q: "Solution with higher solute concentration INSIDE the cell than outside?", options: ["Hypertonic", "Hypotonic", "Isotonic", "All of above"], answer: 1 },
+  { id: 89, q: "Solution with SAME concentration inside and outside the cell?", options: ["Hypertonic", "Hypotonic", "Isotonic", "All of above"], answer: 2 },
+  { id: 90, q: "Action of parathyroid hormone?", options: ["Decrease blood sodium", "Increase blood sodium", "Decrease blood calcium", "Increase blood calcium"], answer: 3 },
+  { id: 91, q: "NOT a function of insulin?", options: ["Decreasing glycogenolysis", "Lipogenesis", "Gluconeogenesis", "Glycogenesis"], answer: 2 },
+  { id: 92, q: "Effect of hypothyroidism — EXCEPT:", options: ["Diarrhea", "Lethargy", "Anorexia", "Weight gain"], answer: 0 },
+  { id: 93, q: "Least likely associated with thyrotoxicosis?", options: ["Tachycardia", "Increased appetite", "Somnolence", "Tremor"], answer: 2 },
+  { id: 94, q: "Which gland requires iodine to produce its hormone?", options: ["Adrenal cortex", "Pancreas", "Parathyroid", "Thyroid"], answer: 3 },
+  { id: 95, q: "Exophthalmic goiter is a symptom of:", options: ["Grave's disease", "Hashimoto's disease", "Myxedema", "Acromegaly"], answer: 0 },
+  { id: 96, q: "Hypothyroidism due to underactive thyroid in adults is:", options: ["Grave's disease", "Hashimoto's disease", "Myxedema", "Acromegaly"], answer: 2 },
+  { id: 97, q: "Gland that secretes cortisone and aldosterone?", options: ["Thyroid", "Parathyroid", "Pancreas", "Adrenal"], answer: 3 },
+  { id: 98, q: "Characteristic of type 1 diabetes?", options: ["Correlated with obesity", "Most common form", "Cells don't respond to insulin", "Treatment involves insulin injections"], answer: 3 },
+  { id: 99, q: "Symptom of DM correctly matched to description?", options: ["Polyuria – excessive thirst", "Polyphagia – excessive ketones in blood", "Polydipsia – excessive urine", "Glycosuria – excessive sugar in urine"], answer: 3 },
+  { id: 100, q: "To percuss the liver, begin at:", options: ["Right upper quadrant", "Right lower quadrant", "Left upper quadrant", "Left lower quadrant"], answer: 0 },
+  { id: 101, q: "To palpate the spleen, begin at:", options: ["Right upper quadrant", "Right lower quadrant", "Left upper quadrant", "Left lower quadrant"], answer: 2 },
+  { id: 102, q: "Patient with hematemesis. What do you expect?", options: ["Stomach ulcers", "Pancreatic cancer", "Appendicitis", "Urinary tract infection"], answer: 0 },
+  { id: 103, q: "Bowel sounds absent in all quadrants. Patient possibly has:", options: ["Aortic aneurysm", "Paralytic ileus", "Gastroenteritis", "Fluid and electrolyte imbalance"], answer: 1 },
+  { id: 104, q: "High-pitched tinkling bowel sounds + distension. Patient possibly has:", options: ["Intestinal obstruction", "Gastroenteritis", "Appendicitis", "Liver cirrhosis"], answer: 0 },
+  { id: 105, q: "Before auscultating the abdomen, you should:", options: ["Palpate first", "Listen each quadrant 15 seconds", "Use diaphragm of stethoscope", "Begin in left upper quadrant"], answer: 2 },
+  { id: 106, q: "To palpate the spleen, you should:", options: ["Ask patient to exhale deeply", "Place right hand below left costal margin", "Point left hand fingers downward", "Keep patient supine only"], answer: 1 },
+  { id: 107, q: "How to perform rebound tenderness?", options: ["Ask patient to lie on side", "Perform this first in abdominal exam", "Palpate lightly, release slowly", "Palpate deeply, release quickly"], answer: 3 },
+  { id: 108, q: "To assess early jaundice, examine:", options: ["Sclera and hard palate", "Nail bed", "Lips", "All visible skin"], answer: 0 },
+  { id: 109, q: "Best way to check skin temperature?", options: ["Palmar surface of hand", "Ventral surface of hand", "Fingertips", "Dorsal surface of hand"], answer: 3 },
+  { id: 110, q: "Skin turgor assessment evaluates:", options: ["Edema", "Dehydration", "Vitiligo", "Scleroderma"], answer: 1 },
+  { id: 111, q: "Normal nail bed angle?", options: ["60 degrees", "100 degrees", "160 degrees", "180 degrees"], answer: 2 },
+  { id: 112, q: "Normal capillary refill time in warm room?", options: ["<1 second", ">2 seconds", "2–3 seconds", "Time doesn't matter"], answer: 0 },
+  { id: 113, q: "Function of skin?", options: ["Temperature regulation", "Secretion of drying sebum", "Production of vitamin C", "Production of cells by melanocyte"], answer: 0 },
+  { id: 114, q: "Assessing bruit in hyperthyroidism — technique?", options: ["Palpation", "Percussion", "Inspection", "Auscultation"], answer: 3 },
+  { id: 115, q: "Main test to diagnose breast cancer?", options: ["Blood test", "Mammography", "CT scan", "Pap smear"], answer: 1 },
+  { id: 116, q: "Cancer is related to:", options: ["Non-malignant tumor", "Uncontrolled tissue growth", "Controlled tissue division", "None of above"], answer: 1 },
+  { id: 117, q: "TNM report T1N0M0. Meaning of N0?", options: ["Regional lymph node cancer can't be measured", "No cancer in regional lymph nodes", "Distant lymph node cancer can't be measured", "No cancer in other body parts"], answer: 1 },
+  { id: 118, q: "Category 'T' in TNM stands for:", options: ["Time", "Tumor", "Tissue", "Test"], answer: 1 },
+  { id: 119, q: "Category 'N' in TNM stands for:", options: ["Number", "Necrosis", "Nodes", "Normal"], answer: 2 },
+  { id: 120, q: "Category 'M' in TNM gives detail about:", options: ["Cancer spread to other body parts", "Lymph node number and location", "Tumor size invading tissue", "Abnormality of cancer cells"], answer: 0 },
+  { id: 121, q: "Which cancer stage = metastatic (spread to other organs)?", options: ["Stage 1", "Stage 3", "Stage 2", "Stage 4"], answer: 3 },
+  { id: 122, q: "Cells in hypertonic solution will:", options: ["Swell and burst", "Dehydrate", "Hemolyze", "Not be affected"], answer: 1 },
+  { id: 123, q: "A biopsy is:", options: ["Removal of biological fluid", "Removal of an organ", "Collection of blood", "Excision of representative tissue sample"], answer: 3 },
+  { id: 124, q: "FALSE statement about venipuncture?", options: ["Vein entered at 15–20° angle", "Bevel pointed up when entering vein", "Tourniquet removed before withdrawing needle", "Arm cleansed before palpating vein"], answer: 3 },
+  { id: 125, q: "Vein NOT used for venous blood sample?", options: ["Basilic vein", "Cephalic vein", "Femoral vein", "Medial cubital vein"], answer: 2 },
+  { id: 126, q: "'S' in SOAP note stands for:", options: ["Subject", "System", "Sex", "Severity"], answer: 0 },
+  { id: 127, q: "'O' in SOAP note stands for:", options: ["Obstruction", "Over", "Objective", "Optical"], answer: 2 },
+  { id: 128, q: "'A' in SOAP note stands for:", options: ["Aim", "Admission", "Airway", "Assessment"], answer: 3 },
+  { id: 129, q: "'P' in SOAP note stands for:", options: ["Pulse", "Pressure", "Permission", "Plan"], answer: 3 },
+  { id: 130, q: "CC stands for:", options: ["Chef complaint", "Chief complaint", "Case complaint", "Cerebral crush"], answer: 1 },
+  { id: 131, q: "Differential diagnosis is:", options: ["Alternative diagnosis", "Distinguishing between diseases with similar symptoms", "Other techniques for diagnosis", "Lab tests for diagnosis"], answer: 1 },
+  { id: 132, q: "Stethoscope placement for MITRAL valve?", options: ["Right 2nd intercostal space", "Left 2nd intercostal space", "Below left nipple", "Left 5th intercostal space"], answer: 3 },
+  { id: 133, q: "Stethoscope placement for AORTIC valve?", options: ["Right 2nd intercostal space", "Left 2nd intercostal space", "Below left nipple", "Left 5th intercostal space"], answer: 0 },
+  { id: 134, q: "Stethoscope placement for PULMONARY valve?", options: ["Right 2nd intercostal space", "Left 2nd intercostal space", "Below left nipple", "Left 5th intercostal space"], answer: 1 },
+  { id: 135, q: "Patient repeats 'ninety-nine' or 'Trey Ros'. Procedure called?", options: ["Chest expansion", "Lung auscultation", "Tactile fremitus", "Lung percussion"], answer: 2 },
+  { id: 136, q: "Clinical diagnosis is based on:", options: ["Final diagnosis only", "Summary diagnosis", "Medical history + physical examination", "History + physical exam + investigations"], answer: 2 },
+  { id: 137, q: "Prognosis means:", options: ["Final management plan", "Estimating the future course of disease", "Planning management", "Following up the patient"], answer: 1 },
+  { id: 138, q: "Two types of lymphocytes?", options: ["T-cell and erythrocytes", "Erythrocytes and platelets", "T-cell and platelets", "T-cell and B-cell"], answer: 3 },
+  { id: 139, q: "Cardinal signs of inflammation — EXCEPT:", options: ["Redness", "Heat", "Swelling and pain", "Ischemia"], answer: 3 },
+  { id: 140, q: "Oval/bean-shaped lymphatic tissue masses are called:", options: ["Lymph vessels", "Lymph capillaries", "Lymph nodes", "Lymph trunk"], answer: 2 },
+  { id: 141, q: "NOT a lymphatic organ?", options: ["Tonsils", "Spleen", "Liver", "Thymus"], answer: 2 },
+  { id: 142, q: "Where are tonsils located?", options: ["Throat", "Abdomen", "Brain", "Liver"], answer: 0 },
+  { id: 143, q: "The spleen is responsible for:", options: ["Lymph production", "Blood filtration and immune response", "Dietary fat digestion", "Oxygen transport"], answer: 1 },
+  { id: 144, q: "53F: symptomatic anemia, low Hb, low MCV, low RBC, low ferritin. Diagnosis?", options: ["Anemia of chronic disease", "Beta thalassemia", "Iron deficiency anemia", "Autoimmune hemolytic anemia"], answer: 2 },
+  { id: 145, q: "Instrument used to measure blood pressure?", options: ["Spirometer", "Sphygmomanometer", "Stethoscope", "Oximeter"], answer: 1 },
+  { id: 146, q: "Instrument for hearing internal body sounds?", options: ["Microscope", "Stethoscope", "Thermometer", "Spirometer"], answer: 1 },
+  { id: 147, q: "Non-invasive method to monitor oxygen saturation?", options: ["Pulse oximeter", "Arterial blood gas", "Biopsy", "CT scan"], answer: 0 },
+  { id: 148, q: "Technique to visualize bone fracture?", options: ["X-ray", "MRI", "CT scan", "Ultrasound"], answer: 0 },
+  { id: 149, q: "Device for continuous vital signs monitoring in hospital?", options: ["Spirometer", "Defibrillator", "Patient monitor", "Stethoscope"], answer: 2 },
+  { id: 150, q: "Chest tube position for pneumothorax?", options: ["2nd intercostal space, mid-axillary line", "5th intercostal space, mid-axillary line", "3rd intercostal space, mid-axillary line", "4th intercostal space, mid-axillary line"], answer: 0 },
+];
+
+const LABELS = ["A", "B", "C", "D"];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuiz() {
+  // Shuffle question order
+  const shuffledQs = shuffle(SOURCE);
+  return shuffledQs.map((q, qi) => {
+    // Shuffle answer options while tracking correct one
+    const indexed = q.options.map((opt, i) => ({ opt, isCorrect: i === q.answer }));
+    const shuffledOpts = shuffle(indexed);
+    const newAnswer = shuffledOpts.findIndex(o => o.isCorrect);
+    return {
+      num: qi + 1,        // display number (1–150)
+      origId: q.id,       // original Q number from PDF
+      q: q.q,
+      options: shuffledOpts.map(o => o.opt),
+      answer: newAnswer,  // index of correct option after shuffle
+    };
+  });
+}
+
+const PER_PAGE = 10;
+
+export default function SemiologyQuizRandom() {
+  const [quiz, setQuiz] = useState(() => buildQuiz());
+  const [answers, setAnswers] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [showReview, setShowReview] = useState(false);
+  const [page, setPage] = useState(0);
+
+  const totalPages = Math.ceil(quiz.length / PER_PAGE);
+  const pageQs = quiz.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+  const answeredCount = Object.keys(answers).length;
+  const score = submitted
+    ? quiz.reduce((acc, q) => acc + (answers[q.num] === q.answer ? 1 : 0), 0)
+    : 0;
+  const pct = submitted ? Math.round((score / quiz.length) * 100) : 0;
+
+  const handleSelect = (num, idx) => {
+    if (submitted) return;
+    setAnswers(prev => ({ ...prev, [num]: idx }));
+  };
+
+  const handleSubmit = () => {
+    if (answeredCount < quiz.length) {
+      const missing = quiz.filter(q => answers[q.num] === undefined).map(q => q.num);
+      const preview = missing.slice(0, 5).join(", ") + (missing.length > 5 ? "…" : "");
+      if (!window.confirm(`${quiz.length - answeredCount} unanswered (Q${preview}). Submit anyway?`)) return;
+    }
+    setSubmitted(true);
+    setShowReview(false);
+    window.scrollTo(0, 0);
+  };
+
+  const handleRetake = useCallback(() => {
+    setQuiz(buildQuiz());
+    setAnswers({});
+    setSubmitted(false);
+    setShowReview(false);
+    setPage(0);
+    window.scrollTo(0, 0);
+  }, []);
+
+  const goPage = (p) => { setPage(p); window.scrollTo(0, 0); };
+
+  const grade = (() => {
+    if (!submitted) return null;
+    if (pct >= 90) return { label: "Excellent 🎉", color: "#16a34a" };
+    if (pct >= 75) return { label: "Good 👍", color: "#2563eb" };
+    if (pct >= 60) return { label: "Pass ✓", color: "#d97706" };
+    return { label: "Needs Review 📖", color: "#dc2626" };
+  })();
+
+  // Button style per state
+  const btnStyle = (num, idx) => {
+    const base = {
+      display: "block", width: "100%", textAlign: "left",
+      padding: "10px 14px", borderRadius: 8, border: "1.5px solid",
+      cursor: submitted ? "default" : "pointer",
+      fontSize: 14, lineHeight: 1.45, marginBottom: 7,
+      transition: "background 0.12s",
+    };
+    if (!submitted) {
+      return answers[num] === idx
+        ? { ...base, background: "#ede9fe", borderColor: "#7c3aed", color: "#4c1d95", fontWeight: 600 }
+        : { ...base, background: "#ffffff", borderColor: "#e5e7eb", color: "#374151" };
+    }
+    const correct = quiz.find(q => q.num === num).answer;
+    if (idx === correct)
+      return { ...base, background: "#dcfce7", borderColor: "#16a34a", color: "#14532d", fontWeight: 700 };
+    if (answers[num] === idx)
+      return { ...base, background: "#fee2e2", borderColor: "#ef4444", color: "#7f1d1d", fontWeight: 600 };
+    return { ...base, background: "#fafafa", borderColor: "#f3f4f6", color: "#9ca3af" };
+  };
+
+  const numBadge = (q) => {
+    const ua = answers[q.num];
+    const correct = submitted && ua === q.answer;
+    const wrong = submitted && ua !== undefined && ua !== q.answer;
+    return {
+      minWidth: 30, height: 30, borderRadius: "50%",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: 12, fontWeight: 700, flexShrink: 0,
+      background: submitted
+        ? correct ? "#dcfce7" : wrong ? "#fee2e2" : "#fef3c7"
+        : ua !== undefined ? "#ede9fe" : "#f3f4f6",
+      color: submitted
+        ? correct ? "#16a34a" : wrong ? "#dc2626" : "#b45309"
+        : ua !== undefined ? "#7c3aed" : "#6b7280",
+    };
+  };
+
+  const cardBorder = (q) => {
+    if (!submitted) return "1.5px solid #e5e7eb";
+    const ua = answers[q.num];
+    if (ua === q.answer) return "1.5px solid #86efac";
+    if (ua !== undefined) return "1.5px solid #fca5a5";
+    return "1.5px solid #fde68a";
+  };
+
+  return (
+    <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: "#f5f3ff", minHeight: "100vh", paddingBottom: 64 }}>
+
+      {/* Sticky header */}
+      <div style={{ background: "linear-gradient(135deg,#6d28d9 0%,#4f46e5 100%)", color: "#fff", padding: "22px 20px 18px", position: "sticky", top: 0, zIndex: 50, boxShadow: "0 3px 16px rgba(79,70,229,.3)" }}>
+        <div style={{ maxWidth: 760, margin: "0 auto" }}>
+          <div style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", opacity: .7, marginBottom: 3 }}>Medical Semiology 2026–2027 · Randomized Mode</div>
+          <div style={{ fontSize: 20, fontWeight: 700 }}>🔀 150 MCQs — Questions & Options Shuffled</div>
+          <div style={{ marginTop: 9, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <span style={{ background: "rgba(255,255,255,.15)", borderRadius: 20, padding: "3px 12px", fontSize: 13 }}>
+              Answered: <b>{answeredCount}</b> / {quiz.length}
+            </span>
+            {submitted && (
+              <span style={{ background: "rgba(255,255,255,.15)", borderRadius: 20, padding: "3px 12px", fontSize: 13 }}>
+                Score: <b>{score}</b> / {quiz.length} ({pct}%)
+              </span>
+            )}
+            {!submitted && (
+              <div style={{ flex: 1, minWidth: 80, height: 5, background: "rgba(255,255,255,.2)", borderRadius: 10, overflow: "hidden" }}>
+                <div style={{ width: `${(answeredCount / quiz.length) * 100}%`, height: "100%", background: "#c4b5fd", transition: "width .3s" }} />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "0 16px" }}>
+
+        {/* Score card */}
+        {submitted && (
+          <div style={{ background: "#fff", borderRadius: 16, boxShadow: "0 4px 24px rgba(109,40,217,.12)", padding: "28px 24px", margin: "24px 0 8px", textAlign: "center", border: `2px solid ${grade.color}44` }}>
+            <div style={{ fontSize: 60, fontWeight: 800, color: grade.color, lineHeight: 1 }}>{pct}%</div>
+            <div style={{ fontSize: 20, fontWeight: 600, color: grade.color, marginTop: 6 }}>{grade.label}</div>
+            <div style={{ color: "#6b7280", marginTop: 6, fontSize: 15 }}>{score} correct out of {quiz.length}</div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
+              <button onClick={() => { setShowReview(!showReview); setPage(0); }}
+                style={{ background: "#6d28d9", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+                {showReview ? "Hide Review" : "Review Answers"}
+              </button>
+              <button onClick={handleRetake}
+                style={{ background: "#f3f4f6", color: "#374151", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+                🔀 New Shuffle
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Question cards */}
+        {(!submitted || showReview) && (
+          <>
+            {pageQs.map(q => (
+              <div key={q.num} style={{ background: "#fff", borderRadius: 12, boxShadow: "0 2px 12px rgba(109,40,217,.07)", padding: "20px 20px 14px", marginTop: 16, border: cardBorder(q) }}>
+
+                {/* Question header */}
+                <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+                  <div style={numBadge(q)}>{q.num}</div>
+                  <div style={{ flex: 1 }}>
+                    <p style={{ margin: 0, fontSize: 14.5, fontWeight: 500, color: "#1f2937", lineHeight: 1.6 }}>{q.q}</p>
+                    <span style={{ fontSize: 11, color: "#a78bfa" }}>PDF Q{q.origId}</span>
+                  </div>
+                </div>
+
+                {/* Options */}
+                <div style={{ paddingLeft: 40 }}>
+                  {q.options.map((opt, idx) => (
+                    <button key={idx} onClick={() => handleSelect(q.num, idx)} style={btnStyle(q.num, idx)}>
+                      <span style={{ fontWeight: 700, marginRight: 8, opacity: .6 }}>{LABELS[idx]}.</span>{opt}
+                      {submitted && idx === q.answer && (
+                        <span style={{ marginLeft: 8, fontSize: 12, color: "#16a34a" }}>✓ Correct</span>
+                      )}
+                      {submitted && answers[q.num] === idx && idx !== q.answer && (
+                        <span style={{ marginLeft: 8, fontSize: 12, color: "#dc2626" }}>✗ Your answer</span>
+                      )}
+                    </button>
+                  ))}
+                  {submitted && answers[q.num] === undefined && (
+                    <div style={{ fontSize: 13, color: "#b45309", marginTop: 4 }}>
+                      ⚠ Not answered — correct: <b>{LABELS[q.answer]}. {q.options[q.answer]}</b>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Pagination */}
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 28, flexWrap: "wrap" }}>
+              <button onClick={() => goPage(Math.max(0, page - 1))} disabled={page === 0}
+                style={{ padding: "8px 16px", borderRadius: 8, border: "1.5px solid #d1d5db", background: page === 0 ? "#f9fafb" : "#fff", color: page === 0 ? "#9ca3af" : "#374151", cursor: page === 0 ? "default" : "pointer", fontWeight: 600, fontSize: 13 }}>
+                ← Prev
+              </button>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <button key={i} onClick={() => goPage(i)}
+                    style={{ width: 34, height: 34, borderRadius: 8, border: "1.5px solid", cursor: "pointer", fontWeight: 600, fontSize: 12, background: page === i ? "#6d28d9" : "#fff", color: page === i ? "#fff" : "#374151", borderColor: page === i ? "#6d28d9" : "#d1d5db" }}>
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => goPage(Math.min(totalPages - 1, page + 1))} disabled={page === totalPages - 1}
+                style={{ padding: "8px 16px", borderRadius: 8, border: "1.5px solid #d1d5db", background: page === totalPages - 1 ? "#f9fafb" : "#fff", color: page === totalPages - 1 ? "#9ca3af" : "#374151", cursor: page === totalPages - 1 ? "default" : "pointer", fontWeight: 600, fontSize: 13 }}>
+                Next →
+              </button>
+            </div>
+
+            {/* Submit button */}
+            {!submitted && (
+              <div style={{ textAlign: "center", marginTop: 30 }}>
+                <button onClick={handleSubmit}
+                  style={{ background: "linear-gradient(135deg,#7c3aed,#4f46e5)", color: "#fff", border: "none", borderRadius: 10, padding: "14px 52px", fontSize: 16, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 18px rgba(109,40,217,.35)", letterSpacing: ".01em" }}>
+                  Submit ({answeredCount}/{quiz.length} answered)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+ENDOFFILE
+echo "Done"
